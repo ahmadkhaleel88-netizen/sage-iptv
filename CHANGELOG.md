@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.8.0 (versionCode 23)
+- Quick start: Home shows Continue watching, Favourites and My list within about a second of a cold start, from a small snapshot (up to 150 titles, one file per profile and playlist), while the full playlist is still being read. The snapshot is only shown, never merged into the playlist, and is refreshed a few seconds after the full list is on screen or the lists change. Movies, Series, Live TV and search still wait for the full list. The first start after the update has no snapshot yet. Not device tested yet
+
 ## 1.7.2 (versionCode 22)
 - Fix: Home could stay on its grey loading view without end. The loading view now waits at most 15 seconds for a first load that has not started; after that the normal screen shows. Cause not confirmed on the device yet
 - Home: the newest-movies and newest-series rows also start hidden (only for users who never changed the home layout). Not device tested yet
