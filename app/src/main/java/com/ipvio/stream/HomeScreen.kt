@@ -259,6 +259,14 @@ fun HomeScreen(
     val topM = data.topM
     val topS = data.topS
     val byId = data.byId
+    // SageIPTV quick start: keep the small start snapshot up to date (Continue watching, favourites, My list), a few seconds after changes
+    LaunchedEffect(byId, WatchStore.entries.size, Library.favs.size, Library.watch.size) {
+        if (byId.isEmpty()) return@LaunchedEffect
+        QuickStart.drop()
+        kotlinx.coroutines.delay(5_000)
+        val pick = QuickStartLogic.pick(byId, WatchStore.entries.map { it.itemId }, Library.favs.toList(), Library.watch.toList())
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { QuickStart.save(ctx.applicationContext, pick) }
+    }
     val cardW = AppSettings.cardW
     // Adult titles never show up in the history rows (home, movie/series tab, history page), independent of the parental switch
     // derivedStateOf: the lists are rebuilt only when history / favorites / My list really change, not on every
@@ -604,6 +612,8 @@ fun HomeScreen(
                 // replacing it would drop the focus, and the next OK press could land on "Add playlist"
                 // SageIPTV: before the first load has finished, an empty list means "not loaded yet": show the skeleton,
                 // not "No channels yet" with its add button (that flashed for a moment at every cold start)
+                // SageIPTV quick start: until the first load has ended, Home shows the small snapshot (no time limit)
+                !keepSettings && tab == 0 && all.isEmpty() && !PlaylistStore.everFinished && QuickStart.items.isNotEmpty() -> QuickHome(cardW, onOpen, onResume)
                 !keepSettings && ((AddFlowLogic.showsLoading(PlaylistStore.loading, PlaylistStore.everFinished, PlaylistStore.lists.isNotEmpty(), waitedMs) && all.isEmpty()) || computing) -> SkeletonHome()
                 !keepSettings && all.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -1040,6 +1050,24 @@ private fun Hero(
                 else Box(Modifier.width(dpx(7)).height(dpx(7)).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = .45f)))
             }
         }
+    }
+}
+
+/**
+ * SageIPTV quick start: Continue watching, favourites and My list from the small start snapshot,
+ * shown while the full playlist is still being read. No animations, no billboard.
+ */
+@Composable
+private fun QuickHome(cardW: Int, onOpen: (Item) -> Unit, onResume: (Entry, Item) -> Unit) {
+    val snap = QuickStart.items
+    val byId = remember(snap) { snap.associateBy { it.id } }
+    val resume = remember(byId) { WatchStore.entries.mapNotNull { e -> byId[e.itemId]?.let { e to it } } }
+    val favs = remember(byId) { Library.favs.mapNotNull { byId[it] } }
+    val watch = remember(byId) { Library.watch.mapNotNull { byId[it] }.filter { it.kind != Kind.LIVE } }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 24.dp, bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        if (resume.isNotEmpty()) item(key = "q-resume") { ResumeRow(resume, cardW, onResume) }
+        if (favs.isNotEmpty()) item(key = "q-favs") { ItemsRow("Favoriten", favs, cardW, onOpen) {} }
+        if (watch.isNotEmpty()) item(key = "q-wl") { ItemsRow("Meine Liste", watch, cardW, onOpen) {} }
     }
 }
 
