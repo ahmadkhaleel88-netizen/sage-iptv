@@ -607,13 +607,13 @@ fun HomeScreen(
                 // Download/parse without a shown list: loading screen with progress (and possibly language selection)
                 // On the settings tab only when a language choice is waiting: a mode switch re-parses the stored copy (heavy)
                 // and would otherwise unmount the settings, which then reopen on their first page
+                // SageIPTV quick start: until the first load has ended, Home shows the small snapshot, also during a long download
+                !keepSettings && tab == 0 && all.isEmpty() && !PlaylistStore.everFinished && QuickStart.items.isNotEmpty() && PlaylistStore.langAsk == null -> QuickHome(cardW, onOpen, onResume)
                 PlaylistStore.loading && all.isEmpty() && PlaylistStore.heavy && (!keepSettings || PlaylistStore.langAsk != null) -> PlaylistLoadingOverlay()
                 // The settings page stays mounted while the list is empty or being rebuilt (e.g. after a playlist mode switch):
                 // replacing it would drop the focus, and the next OK press could land on "Add playlist"
                 // SageIPTV: before the first load has finished, an empty list means "not loaded yet": show the skeleton,
                 // not "No channels yet" with its add button (that flashed for a moment at every cold start)
-                // SageIPTV quick start: until the first load has ended, Home shows the small snapshot (no time limit)
-                !keepSettings && tab == 0 && all.isEmpty() && !PlaylistStore.everFinished && QuickStart.items.isNotEmpty() -> QuickHome(cardW, onOpen, onResume)
                 !keepSettings && ((AddFlowLogic.showsLoading(PlaylistStore.loading, PlaylistStore.everFinished, PlaylistStore.lists.isNotEmpty(), waitedMs) && all.isEmpty()) || computing) -> SkeletonHome()
                 !keepSettings && all.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {

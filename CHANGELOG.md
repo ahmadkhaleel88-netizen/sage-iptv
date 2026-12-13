@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.8.1 (versionCode 24)
+- Start: the stored playlist is used even after the content languages were changed. Before, any change of the language choice left the stored copy unused, so every start waited for a full download and parse (about 5 minutes reported on a 1.8 GB TV) with an empty screen. Newly hidden languages are filtered while reading; languages shown again appear after the background update. Cause not confirmed on the device; diagnostics added (below)
+- Quick start rows now also show while a full download is running (before, the download screen covered them)
+- Playlist loading steps are also listed in Settings > Diagnostics, so a slow start can be checked on the TV
+
 ## 1.8.0 (versionCode 23)
 - Quick start: Home shows Continue watching, Favourites and My list within about a second of a cold start, from a small snapshot (up to 150 titles, one file per profile and playlist), while the full playlist is still being read. The snapshot is only shown, never merged into the playlist, and is refreshed a few seconds after the full list is on screen or the lists change. Movies, Series, Live TV and search still wait for the full list. The first start after the update has no snapshot yet. Not device tested yet
 

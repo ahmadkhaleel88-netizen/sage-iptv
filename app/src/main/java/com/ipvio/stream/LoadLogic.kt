@@ -126,6 +126,13 @@ object LoadLogic {
         }
     }
 
+    /**
+     * SageIPTV: does the stored list (written with [cacheHidden] hidden) lack languages that are wanted now ([wanted] hidden)?
+     * Then it is shown at once anyway and the full load fills in the rest. null = old cache without a language record.
+     */
+    fun cacheMissesLanguages(cacheHidden: Set<String>?, wanted: Set<String>): Boolean =
+        cacheHidden != null && !wanted.containsAll(cacheHidden)
+
     // ------------------------------------------------------------------ remembered load job
 
     const val RUNNING = "run"

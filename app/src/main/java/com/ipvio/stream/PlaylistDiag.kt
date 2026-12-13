@@ -26,5 +26,7 @@ object PlaylistDiag {
 
     fun log(step: String, msg: String) {
         runCatching { android.util.Log.i(TAG, "$step: $msg") }
+        // SageIPTV: also in Settings > Diagnostics, so a slow start can be read on the TV itself
+        runCatching { Diag.note("Playlist $step: " + msg.take(160)) }
     }
 }
