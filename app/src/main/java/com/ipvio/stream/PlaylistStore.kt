@@ -1514,7 +1514,8 @@ object PlaylistStore {
         }
     }
 
-    private enum class Local { OK, NONE, FAILED }
+    /** PARTIAL (SageIPTV): the stored list is on screen but misses languages that are wanted now; the full load still runs. */
+    private enum class Local { OK, PARTIAL, NONE, FAILED }
 
     /**
      * Load without network: from the cache if it matches the current language selection, otherwise from the compressed
@@ -1526,7 +1527,11 @@ object PlaylistStore {
         if (head != null) {
             // Old version (whole list without language counts) with a very large file and no language selection: do not load everything into memory
             val legacyTooBig = head.hidden == null && (hidden - LangTagLogic.PSEUDO).isEmpty() && cacheFile(c, u).length() > budget()
-            if (!legacyTooBig && (head.hidden == null || head.hidden == hidden)) {
+            // SageIPTV: the stored list is used even when the language choice changed since it was written. Reading filters out
+            // newly hidden languages; languages shown again are missing until the full load (PARTIAL). Before, any change
+            // meant an empty screen until a full download and parse had finished (several minutes on small TVs).
+            val missing = LoadLogic.cacheMissesLanguages(head.hidden, hidden)
+            if (!legacyTooBig) {
                 val t0 = android.os.SystemClock.elapsedRealtime()
                 val cached = takePreread(c, u, hidden) ?: readCache(c, u, hidden)
                 val t1 = android.os.SystemClock.elapsedRealtime()
@@ -1535,7 +1540,7 @@ object PlaylistStore {
                     show(c, u, cached.items, cached.epg, cached.order, cached.counts, cached.bytes, hidden)
                     // Start-up timing for Settings > Diagnostics: reading the stored list, then building it for the screens
                     Diag.note("Start: stored list ${cached.items.size} items read in ${t1 - t0} ms, shown in ${android.os.SystemClock.elapsedRealtime() - t1} ms, translations ${Lang.loadMs} ms registered, ${Lang.prewarmMs} ms parsed in the background")
-                    return Local.OK
+                    return if (missing) Local.PARTIAL else Local.OK
                 }
             }
         }
@@ -1610,9 +1615,11 @@ object PlaylistStore {
         }
         if (askNext && ask) forceAsk = true
         var usedCache = false
+        var shownPartial = false
         if (rawChannels.isEmpty()) {
             val r = withContext(Dispatchers.IO) { fromLocal(c, u, allowGz = skipNetworkWhenCached, ask = ask) }
             usedCache = r == Local.OK
+            shownPartial = r == Local.PARTIAL
         }
         // Take further simultaneously shown playlists straight from the cache (fast start)
         if (usedCache) withContext(Dispatchers.IO) { runCatching { loadExtras(c, network = false) }.onFailure { if (it is CancellationException) throw it } }
@@ -1621,7 +1628,7 @@ object PlaylistStore {
             return true
         }
         // T-047: the stored list is on screen: start the silent refresh a few seconds later, so the first screens are not slowed down
-        val wait = StartupLogic.refreshDelayMs(usedCache, userStarted = !startup)
+        val wait = StartupLogic.refreshDelayMs(usedCache || shownPartial, userStarted = !startup)
         if (wait > 0) kotlinx.coroutines.delay(wait)
         error = null
         val before = sig(primaryItems)
