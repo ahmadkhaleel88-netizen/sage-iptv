@@ -1521,7 +1521,7 @@ object PlaylistStore {
      * Load without network: from the cache if it matches the current language selection, otherwise from the compressed
      * stored whole list, read in again ([allowGz]).
      */
-    private suspend fun fromLocal(c: Context, u: String, allowGz: Boolean, ask: Boolean): Local {
+    private suspend fun fromLocal(c: Context, u: String, allowGz: Boolean, ask: Boolean, acceptOlderChoice: Boolean = false): Local {
         val hidden = PlaylistMode.withMode(c, u, LangFilter.hidden)
         val head = readHeader(c, u)
         if (head != null) {
@@ -1531,7 +1531,8 @@ object PlaylistStore {
             // newly hidden languages; languages shown again are missing until the full load (PARTIAL). Before, any change
             // meant an empty screen until a full download and parse had finished (several minutes on small TVs).
             val missing = LoadLogic.cacheMissesLanguages(head.hidden, hidden)
-            if (!legacyTooBig) {
+            // Applying a new language choice (acceptOlderChoice = false) keeps the exact match, as before
+            if (!legacyTooBig && (acceptOlderChoice || head.hidden == null || head.hidden == hidden)) {
                 val t0 = android.os.SystemClock.elapsedRealtime()
                 val cached = takePreread(c, u, hidden) ?: readCache(c, u, hidden)
                 val t1 = android.os.SystemClock.elapsedRealtime()
@@ -1617,7 +1618,7 @@ object PlaylistStore {
         var usedCache = false
         var shownPartial = false
         if (rawChannels.isEmpty()) {
-            val r = withContext(Dispatchers.IO) { fromLocal(c, u, allowGz = skipNetworkWhenCached, ask = ask) }
+            val r = withContext(Dispatchers.IO) { fromLocal(c, u, allowGz = skipNetworkWhenCached, ask = ask, acceptOlderChoice = true) }
             usedCache = r == Local.OK
             shownPartial = r == Local.PARTIAL
         }
@@ -1712,7 +1713,7 @@ object PlaylistStore {
             when (r) {
                 // Re-parse further playlists with the new language selection
                 Local.OK -> { extras.clear(); withContext(Dispatchers.IO) { runCatching { loadExtras(c, network = false) }.onFailure { if (it is CancellationException) throw it } } }
-                Local.NONE -> return loadInner(c, u, false, false, false, false).let { true }
+                Local.NONE, Local.PARTIAL -> return loadInner(c, u, false, false, false, false).let { true }
                 Local.FAILED -> {
                     // New selection does not fit: restore the old selection (and, if already released, parse again)
                     val msg = error
