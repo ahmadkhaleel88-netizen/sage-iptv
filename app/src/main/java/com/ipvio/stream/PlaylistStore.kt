@@ -1536,12 +1536,16 @@ object PlaylistStore {
                 val t0 = android.os.SystemClock.elapsedRealtime()
                 val cached = takePreread(c, u, hidden) ?: readCache(c, u, hidden)
                 val t1 = android.os.SystemClock.elapsedRealtime()
-                if (cached != null && cached.counts.isNotEmpty()) {
+                // SageIPTV 1.8.2: a list stored with another language choice is only used when it still holds titles for the
+                // current choice, and the full load always follows (it rewrites the stored list). An empty result falls through
+                // to the stored download or the network, as before 1.8.1 (1.8.1 could show "No channels yet").
+                val otherChoice = head.hidden != null && head.hidden != hidden
+                if (cached != null && cached.counts.isNotEmpty() && !(otherChoice && cached.items.isEmpty())) {
                     PlaylistDiag.log("cache", PlaylistDiag.summary(cached.items) + " hidden=${hidden.sorted()}")
                     show(c, u, cached.items, cached.epg, cached.order, cached.counts, cached.bytes, hidden)
                     // Start-up timing for Settings > Diagnostics: reading the stored list, then building it for the screens
                     Diag.note("Start: stored list ${cached.items.size} items read in ${t1 - t0} ms, shown in ${android.os.SystemClock.elapsedRealtime() - t1} ms, translations ${Lang.loadMs} ms registered, ${Lang.prewarmMs} ms parsed in the background")
-                    return if (missing) Local.PARTIAL else Local.OK
+                    return if (missing || otherChoice) Local.PARTIAL else Local.OK
                 }
             }
         }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.8.2 (versionCode 25)
+- Fix: 1.8.1 could show "No channels yet" (and 0 live channels) at start. A list stored with another language choice is now only shown when it still has titles for the current choice, and the full load always runs afterwards and rewrites the stored list. Otherwise the start falls back to the stored download or the network, as before. Not device tested yet
+
 ## 1.8.1 (versionCode 24)
 - Start: the stored playlist is used even after the content languages were changed. Before, any change of the language choice left the stored copy unused, so every start waited for a full download and parse (about 5 minutes reported on a 1.8 GB TV) with an empty screen. Newly hidden languages are filtered while reading; languages shown again appear after the background update. Cause not confirmed on the device; diagnostics added (below)
 - Quick start rows now also show while a full download is running (before, the download screen covered them)
